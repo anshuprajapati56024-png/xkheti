@@ -102,6 +102,7 @@ dialog{box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .fbd{margin-top:8px;padding-top:8px;border-top:1px solid var(--ln);font-size:14px}
 .chk{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px}
 .sres button{display:block;width:100%;text-align:left;margin:4px 0;border-radius:10px;font-size:13px}
+.mhelp{background:color-mix(in srgb,var(--gold) 15%,var(--card));border:1px solid var(--gold);border-radius:10px;padding:10px;font-size:13px;margin:8px 0;line-height:1.7}
 footer{padding-bottom:90px!important;text-align:center;color:var(--mut);font-size:13px;padding:0 16px 30px}
 </style>
 </head>
@@ -156,12 +157,14 @@ footer{padding-bottom:90px!important;text-align:center;color:var(--mut);font-siz
 </div></dialog>
 
 <dialog id="mdlg"><div class="dl"><h2 data-i="mapTitle">Delivery location</h2><p class="note" data-i="mapHint">Drag the pin to your exact doorstep.</p>
-  <div style="display:flex;gap:6px"><input id="msearch" data-p="searchArea" aria-label="Search area" style="flex:1" placeholder="Search your area or landmark"><button class="btn" id="msgo" aria-label="Search">🔍</button></div>
+  <button class="btn" id="mgps" style="width:100%;padding:12px;font-size:16px;margin:4px 0">📍 <span data-i="useMyLoc">Use my current location</span></button>
+  <div id="mstat" class="note" role="status" style="min-height:20px"></div>
+  <div id="mhelp" class="mhelp" hidden></div>
+  <div style="display:flex;gap:6px;margin-top:6px"><input id="msearch" data-p="searchArea" placeholder="Search your area or landmark" aria-label="Search area" style="flex:1"><button class="btn" id="msgo" aria-label="Search">🔍</button></div>
   <div id="msres" class="sres"></div>
-  <div id="mstat" class="note" role="status" style="min-height:20px;margin-top:6px"></div>
-  <div id="map" style="height:320px;border-radius:12px"></div>
+  <div id="map" style="height:min(320px,42vh);border-radius:12px;margin-top:8px"></div>
   <div id="maddr" class="note" style="margin:8px 0;min-height:36px"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mgps" style="background:transparent;color:var(--g);border:1.5px solid var(--g)">📍 <span data-i="myLoc">My location</span></button><button class="btn" id="mclose" style="background:transparent;color:var(--g);border:1.5px solid var(--g)" data-i="close">Close</button><button class="btn gold" id="mok" style="flex:1" data-i="usePin">Use this location</button></div>
+  <div style="display:flex;gap:8px"><button class="btn" id="mclose" style="background:transparent;color:var(--g);border:1.5px solid var(--g)" data-i="close">Close</button><button class="btn gold" id="mok" style="flex:1" data-i="usePin">Use this location</button></div>
 </div></dialog>
 
 <dialog id="rdlg"><div class="dl"><h2 data-i="rtitle">Return or report a problem</h2><p class="note" data-i="rPolicy">Return requests can be made within 24 hours of delivery. We will check and contact you on WhatsApp or phone.</p>
@@ -186,13 +189,13 @@ footer{padding-bottom:90px!important;text-align:center;color:var(--mut);font-siz
 <script>
 function boot(){
 const MIN_ORDER=50; // minimum order (Rs). Database me bhi 50 hai (xkheti-order-rules.sql)
-const GOOGLE_MAPS_KEY="AIzaSyDru9cNOU7fGAhfnGc-vpPfFhFZAAlJWLw"; // OPTIONAL: Google Maps ki key daalo to map Google ka ban jayega (zyada area ke naam). Khali ho to OpenStreetMap chalega
+const GOOGLE_MAPS_KEY=""; // OPTIONAL: Google Maps ki key daalo to map Google ka ban jayega (zyada area ke naam). Khali ho to OpenStreetMap chalega
 const SUPPORT_PHONE="919918296808"; // apna WhatsApp number 91 ke saath, bina + aur space, jaise "919876543210". Khali ho to Help button nahi dikhega
 const SHOP={lat:26.7606,lng:83.3732,radiusKm:10}; // Gorakhpur centre; apni dukaan ki location aur delivery radius (km) yahan badlo
 const CT={en:{leaf:"Leafy",daily:"Everyday",gourd:"Gourds",fveg:"Fruit vegetables",exotic:"Exotic",other:"Mushroom & more"},hi:{leaf:"पत्तेदार",daily:"रोज़ की सब्ज़ियाँ",gourd:"लौकी-तोरी",fveg:"फल वाली सब्ज़ियाँ",exotic:"एक्ज़ॉटिक",other:"मशरूम व अन्य"}};
 const TX={
-en:{mapFail:"Map could not load. Check your internet and try again.",searchArea:"Search your area or landmark",noResult:"Nothing found. Try another name.",gpsInApp:"Tip: you opened this link inside another app. Open it in Chrome or Safari for location to work.",gpsApprox:"Approximate – drag the pin to your doorstep.",gpsInsecure:"Location works only on a secure (https) page.",histNote:"Delivered orders stay here for 24 hours (for rating and returns), then are removed from your history.",helpOrder:"Hello xkheti, I need help with my order #{id}.",yourRating:"Your rating",rateOrder:"How was your order? Rate our service",fbPh:"Tell us more (optional)",send:"Submit",thanksFb:"Thank you for your feedback!",returnBtn:"↩ Return / report a problem",rtitle:"Return or report a problem",rwhy:"What went wrong?",rItems:"Which items?",rNote:"Details (optional)",rSubmit:"Send request",rDone:"Request sent. We will contact you soon.",rPolicy:"Return requests can be made within 24 hours of delivery. We will check and contact you on WhatsApp or phone.",rReasons:{not_fresh:"Not fresh / spoiled",wrong:"Wrong item received",missing:"Item missing",short:"Quantity less than ordered",other:"Other"},rs:{requested:"Return requested",approved:"Return approved",rejected:"Return not approved",refunded:"Refunded"},rateBar:"⭐ Rate your order #{id} – tap here",chat:"Chat on WhatsApp",gpsFinding:"Finding your live location… keep this page open",gpsAcc:"Accuracy about {m} m",gpsDenied:"Location is blocked. Allow Location for this site in your browser or phone settings, then tap “My location”.",gpsTimeout:"Could not get a precise location. Go near a window or outside, switch on phone GPS (High accuracy), tap “My location”, or search your area below.",gpsNone:"This browser cannot give location. Try another browser.",myLoc:"My location",locSet:"Location set",pinSet:"Pin set. Check the address below.",free:"Free delivery",minNote:"Free delivery · Minimum order ₹{n}",addMore:"Add ₹{n} more to place your order",help:"Help",helpMsg:"Hello xkheti, I need help with my order.",eta:"Delivery within 1 hour",area:"Gorakhpur, Uttar Pradesh",perk1:"Track every order live",perk2:"Faster checkout, no retyping",perk3:"Reorder your favourites in one tap",loginBtn:"Log in",loginBtn2:"Log in / Sign up to order",loginTitle:"Welcome to xkheti",or:"or",hello:"Hello",profileTab:"Profile",saved:"Saved ✓",save:"Save",placed:"Order placed",shipTo:"Ship to",orderNo:"Order",reorder:"Reorder",details:"Order details",noMy:"You have not placed any orders yet. Start shopping!",delTo:"Delivery address",payCod:"Pay on delivery (cash or UPI)",backLbl:"← Back",completeProf:"Add your name and phone to place orders.",emailLbl:"Email",myacct:"My account",myOrders:"My orders",sbtn:"Search",pass:"Password (min 6 characters)",login:"Log in",create:"Create account",usePin:"Use this location",mapHint:"Drag the pin to your exact doorstep.",mapTitle:"Delivery location",getting:"Getting your location…",google:"Continue with Google",emailph:"Your email",sendLink:"Email me a login link",linkSent:"Check your email and tap the link.",logout:"Log out",tag:"Buy by kilo or by price. Fresh vegetables and fruits, delivered home.",veg:"Vegetables",fruit:"Fruits",all:"All",search:"Search vegetables or fruits…",byW:"By weight",byP:"By price",custom:"Custom",amt:"Amount",pick:"Choose quantity",add:"Add to cart",added:"Added ✓",oos:"Out of stock",none:"Nothing found. Try another name.",cart:"Cart",yourCart:"Your cart",empty:"Your cart is empty.",remove:"Remove",total:"Total",close:"Close",acct:"Add your name and phone once. You will not need to type them again.",name:"Name",phone:"10-digit mobile number",signup:"Save & continue",share:"Share live location for delivery",addr:"Landmark or address (optional)",place:"Place order",note:"Weight may differ by ±5%. Final bill is on actual weight. Pay on delivery: cash or UPI.",foot:"Prices change daily with mandi rates. Serving Gorakhpur, Uttar Pradesh. Returns accepted within 24 hours of delivery.",locing:"Finding your location…",locok:"Location received. We will deliver here.",far:"You are {d} km away. We deliver within {r} km.",locno:"Permission denied. Write your address below.",signin:"Log in or create an account once. You will stay logged in on this phone.",done:"Order placed! Delivery within 1 hour. We will call you to confirm.",needLoc:"Please share your live location for delivery.",needName:"Enter your name and a valid 10-digit number.",admin:"Admin",prod:"Products",orders:"Orders",stock:"In stock",photo:"Upload photo",noOrd:"No orders yet.",st:{new:"Order placed",packed:"Packed",out:"Out for delivery",done:"Delivered"},map:"Open map"},
-hi:{mapFail:"मैप लोड नहीं हुआ। इंटरनेट जाँचकर दोबारा कोशिश करें।",searchArea:"अपना इलाका या लैंडमार्क खोजें",noResult:"कुछ नहीं मिला। दूसरा नाम आज़माएँ।",gpsInApp:"सुझाव: आपने लिंक किसी दूसरे ऐप के अंदर खोला है। लोकेशन के लिए इसे Chrome या Safari में खोलें।",gpsApprox:"अनुमानित – पिन को अपने दरवाज़े तक खिसकाएँ।",gpsInsecure:"लोकेशन सिर्फ़ सुरक्षित (https) पेज पर चलती है।",histNote:"डिलीवर हुए ऑर्डर 24 घंटे (रेटिंग और वापसी के लिए) यहाँ रहते हैं, फिर आपकी हिस्ट्री से हट जाते हैं।",helpOrder:"नमस्ते xkheti, मुझे अपने ऑर्डर #{id} में मदद चाहिए।",yourRating:"आपकी रेटिंग",rateOrder:"ऑर्डर कैसा रहा? हमारी सेवा को रेटिंग दें",fbPh:"और बताएँ (वैकल्पिक)",send:"भेजें",thanksFb:"आपकी राय के लिए धन्यवाद!",returnBtn:"↩ वापसी / समस्या बताएँ",rtitle:"वापसी या समस्या बताएँ",rwhy:"क्या दिक्कत हुई?",rItems:"कौन-सा सामान?",rNote:"जानकारी (वैकल्पिक)",rSubmit:"अनुरोध भेजें",rDone:"अनुरोध भेज दिया। हम जल्द संपर्क करेंगे।",rPolicy:"वापसी का अनुरोध डिलीवरी के 24 घंटे के अंदर कर सकते हैं। हम जाँच कर WhatsApp या फ़ोन पर संपर्क करेंगे।",rReasons:{not_fresh:"ताज़ा नहीं / ख़राब",wrong:"गलत सामान आया",missing:"सामान कम आया",short:"मात्रा ऑर्डर से कम",other:"अन्य"},rs:{requested:"वापसी का अनुरोध",approved:"वापसी मंज़ूर",rejected:"वापसी मंज़ूर नहीं",refunded:"पैसे वापस"},rateBar:"⭐ ऑर्डर #{id} को रेटिंग दें – यहाँ दबाएँ",chat:"WhatsApp पर चैट करें",gpsFinding:"आपकी लाइव लोकेशन ढूँढ रहे हैं… पेज खुला रखें",gpsAcc:"सटीकता लगभग {m} मीटर",gpsDenied:"लोकेशन बंद है। ब्राउज़र या फ़ोन की सेटिंग में इस साइट को Location की अनुमति दें, फिर “मेरी लोकेशन” दबाएँ।",gpsTimeout:"सही लोकेशन नहीं मिली। खिड़की के पास या बाहर जाएँ, फ़ोन का GPS (High accuracy) चालू करें, “मेरी लोकेशन” दबाएँ, या नीचे अपना इलाका खोजें।",gpsNone:"इस ब्राउज़र में लोकेशन नहीं चलती। दूसरा ब्राउज़र आज़माएँ।",myLoc:"मेरी लोकेशन",locSet:"लोकेशन सेट",pinSet:"पिन लग गया। नीचे का पता जाँच लें।",free:"मुफ़्त डिलीवरी",minNote:"मुफ़्त डिलीवरी · न्यूनतम ऑर्डर ₹{n}",addMore:"ऑर्डर के लिए ₹{n} का सामान और जोड़ें",help:"मदद",helpMsg:"नमस्ते xkheti, मुझे अपने ऑर्डर में मदद चाहिए।",eta:"1 घंटे के अंदर डिलीवरी",area:"गोरखपुर, उत्तर प्रदेश",perk1:"हर ऑर्डर लाइव ट्रैक करें",perk2:"तेज़ चेकआउट, बार-बार लिखना नहीं",perk3:"पसंदीदा सामान एक टैप में दोबारा मँगाएँ",loginBtn:"लॉगिन",loginBtn2:"ऑर्डर के लिए लॉगिन / साइन अप",loginTitle:"xkheti में आपका स्वागत है",or:"या",hello:"नमस्ते",profileTab:"प्रोफ़ाइल",saved:"सेव हो गया ✓",save:"सेव करें",placed:"ऑर्डर की तारीख़",shipTo:"भेजा जाएगा",orderNo:"ऑर्डर",reorder:"दोबारा मँगाएँ",details:"ऑर्डर की जानकारी",noMy:"आपने अभी तक कोई ऑर्डर नहीं किया। खरीदारी शुरू करें!",delTo:"डिलीवरी का पता",payCod:"डिलीवरी पर भुगतान (नकद या UPI)",backLbl:"← वापस",completeProf:"ऑर्डर के लिए नाम और फ़ोन जोड़ें।",emailLbl:"ईमेल",myacct:"मेरा खाता",myOrders:"मेरे ऑर्डर",sbtn:"खोजें",pass:"पासवर्ड (कम से कम 6 अक्षर)",login:"लॉगिन",create:"खाता बनाएँ",usePin:"यही लोकेशन चुनें",mapHint:"पिन को अपने दरवाज़े तक खिसकाएँ।",mapTitle:"डिलीवरी लोकेशन",getting:"आपकी लोकेशन ढूँढ रहे हैं…",google:"Google से जारी रखें",emailph:"आपका ईमेल",sendLink:"लॉगिन लिंक ईमेल करें",linkSent:"अपना ईमेल देखें और लिंक दबाएँ।",logout:"लॉग आउट",tag:"किलो से लें या पैसे से। ताज़ी सब्ज़ी और फल, घर तक।",veg:"सब्ज़ियाँ",fruit:"फल",all:"सभी",search:"सब्ज़ी या फल खोजें…",byW:"वज़न से",byP:"पैसे से",custom:"अपना",amt:"रकम",pick:"मात्रा चुनें",add:"कार्ट में डालें",added:"डाल दिया ✓",oos:"स्टॉक खत्म",none:"कुछ नहीं मिला। दूसरा नाम आज़माएँ।",cart:"कार्ट",yourCart:"आपका कार्ट",empty:"कार्ट खाली है।",remove:"हटाएँ",total:"कुल",close:"बंद करें",acct:"नाम और फ़ोन एक बार जोड़ें। फिर बार-बार नहीं लिखना पड़ेगा।",name:"नाम",phone:"10 अंकों का मोबाइल नंबर",signup:"सेव करके आगे बढ़ें",share:"डिलीवरी के लिए लाइव लोकेशन शेयर करें",addr:"लैंडमार्क या पता (वैकल्पिक)",place:"ऑर्डर करें",note:"वज़न में ±5% फ़र्क़ हो सकता है। बिल असली वज़न पर बनेगा। भुगतान डिलीवरी पर: नकद या UPI।",foot:"भाव रोज़ मंडी के हिसाब से बदलते हैं। सेवा: गोरखपुर, उत्तर प्रदेश। डिलीवरी के 24 घंटे के अंदर वापसी।",locing:"लोकेशन खोज रहे हैं…",locok:"लोकेशन मिल गई। यहीं डिलीवरी होगी।",far:"आप {d} किमी दूर हैं। हम {r} किमी तक डिलीवर करते हैं।",locno:"अनुमति नहीं मिली। नीचे पता लिखें।",signin:"एक बार लॉगिन करें या खाता बनाएँ। इस फ़ोन पर आप लॉगिन रहेंगे।",done:"ऑर्डर हो गया! 1 घंटे के अंदर डिलीवरी। पुष्टि के लिए हम कॉल करेंगे।",needLoc:"डिलीवरी के लिए अपनी लाइव लोकेशन शेयर करें।",needName:"नाम और सही 10 अंकों का नंबर लिखें।",admin:"एडमिन",prod:"प्रोडक्ट",orders:"ऑर्डर",stock:"स्टॉक में",photo:"फोटो अपलोड",noOrd:"अभी कोई ऑर्डर नहीं।",st:{new:"ऑर्डर मिला",packed:"पैक",out:"डिलीवरी पर निकला",done:"डिलीवर"},map:"मैप खोलें"}};
+en:{useMyLoc:"Use my current location",helpTitle:"How to turn on location",locHelpAndroid:"1) Tap the 🔒 (or ⓘ) icon next to the website address.<br>2) Tap Permissions → Location → Allow.<br>3) Keep your phone Location (GPS) ON.<br>4) Come back here and tap “Use my current location”.",locHelpIos:"1) iPhone Settings → Privacy &amp; Security → Location Services → ON.<br>2) Scroll to Safari Websites (or your browser) → While Using the App.<br>3) In Safari tap aA → Website Settings → Location → Allow.<br>4) Come back and tap “Use my current location”.",locHelpOther:"Click the 🔒 icon in the address bar → Site settings → Location → Allow, then reload this page.",openChrome:"Open in Chrome",copyLink:"Copy link",copied:"Link copied. Paste it in Chrome or Safari.",mapFallback:"Google Maps is unavailable, so the free map is shown.",mapFail:"Map could not load. Check your internet and try again.",searchArea:"Search your area or landmark",noResult:"Nothing found. Try another name.",gpsInApp:"Tip: you opened this link inside another app. Open it in Chrome or Safari for location to work.",gpsApprox:"Approximate – drag the pin to your doorstep.",gpsInsecure:"Location works only on a secure (https) page.",histNote:"Delivered orders stay here for 24 hours (for rating and returns), then are removed from your history.",helpOrder:"Hello xkheti, I need help with my order #{id}.",yourRating:"Your rating",rateOrder:"How was your order? Rate our service",fbPh:"Tell us more (optional)",send:"Submit",thanksFb:"Thank you for your feedback!",returnBtn:"↩ Return / report a problem",rtitle:"Return or report a problem",rwhy:"What went wrong?",rItems:"Which items?",rNote:"Details (optional)",rSubmit:"Send request",rDone:"Request sent. We will contact you soon.",rPolicy:"Return requests can be made within 24 hours of delivery. We will check and contact you on WhatsApp or phone.",rReasons:{not_fresh:"Not fresh / spoiled",wrong:"Wrong item received",missing:"Item missing",short:"Quantity less than ordered",other:"Other"},rs:{requested:"Return requested",approved:"Return approved",rejected:"Return not approved",refunded:"Refunded"},rateBar:"⭐ Rate your order #{id} – tap here",chat:"Chat on WhatsApp",gpsFinding:"Finding your live location… keep this page open",gpsAcc:"Accuracy about {m} m",gpsDenied:"Location is blocked. Allow Location for this site in your browser or phone settings, then tap “My location”.",gpsTimeout:"Could not get a precise location. Go near a window or outside, switch on phone GPS (High accuracy), tap “My location”, or search your area below.",gpsNone:"This browser cannot give location. Try another browser.",myLoc:"My location",locSet:"Location set",pinSet:"Pin set. Check the address below.",free:"Free delivery",minNote:"Free delivery · Minimum order ₹{n}",addMore:"Add ₹{n} more to place your order",help:"Help",helpMsg:"Hello xkheti, I need help with my order.",eta:"Delivery within 1 hour",area:"Gorakhpur, Uttar Pradesh",perk1:"Track every order live",perk2:"Faster checkout, no retyping",perk3:"Reorder your favourites in one tap",loginBtn:"Log in",loginBtn2:"Log in / Sign up to order",loginTitle:"Welcome to xkheti",or:"or",hello:"Hello",profileTab:"Profile",saved:"Saved ✓",save:"Save",placed:"Order placed",shipTo:"Ship to",orderNo:"Order",reorder:"Reorder",details:"Order details",noMy:"You have not placed any orders yet. Start shopping!",delTo:"Delivery address",payCod:"Pay on delivery (cash or UPI)",backLbl:"← Back",completeProf:"Add your name and phone to place orders.",emailLbl:"Email",myacct:"My account",myOrders:"My orders",sbtn:"Search",pass:"Password (min 6 characters)",login:"Log in",create:"Create account",usePin:"Use this location",mapHint:"Drag the pin to your exact doorstep.",mapTitle:"Delivery location",getting:"Getting your location…",google:"Continue with Google",emailph:"Your email",sendLink:"Email me a login link",linkSent:"Check your email and tap the link.",logout:"Log out",tag:"Buy by kilo or by price. Fresh vegetables and fruits, delivered home.",veg:"Vegetables",fruit:"Fruits",all:"All",search:"Search vegetables or fruits…",byW:"By weight",byP:"By price",custom:"Custom",amt:"Amount",pick:"Choose quantity",add:"Add to cart",added:"Added ✓",oos:"Out of stock",none:"Nothing found. Try another name.",cart:"Cart",yourCart:"Your cart",empty:"Your cart is empty.",remove:"Remove",total:"Total",close:"Close",acct:"Add your name and phone once. You will not need to type them again.",name:"Name",phone:"10-digit mobile number",signup:"Save & continue",share:"Share live location for delivery",addr:"Landmark or address (optional)",place:"Place order",note:"Weight may differ by ±5%. Final bill is on actual weight. Pay on delivery: cash or UPI.",foot:"Prices change daily with mandi rates. Serving Gorakhpur, Uttar Pradesh. Returns accepted within 24 hours of delivery.",locing:"Finding your location…",locok:"Location received. We will deliver here.",far:"You are {d} km away. We deliver within {r} km.",locno:"Permission denied. Write your address below.",signin:"Log in or create an account once. You will stay logged in on this phone.",done:"Order placed! Delivery within 1 hour. We will call you to confirm.",needLoc:"Please share your live location for delivery.",needName:"Enter your name and a valid 10-digit number.",admin:"Admin",prod:"Products",orders:"Orders",stock:"In stock",photo:"Upload photo",noOrd:"No orders yet.",st:{new:"Order placed",packed:"Packed",out:"Out for delivery",done:"Delivered"},map:"Open map"},
+hi:{useMyLoc:"मेरी मौजूदा लोकेशन इस्तेमाल करें",helpTitle:"लोकेशन कैसे चालू करें",locHelpAndroid:"1) वेबसाइट के पते के पास 🔒 (या ⓘ) आइकन दबाएँ।<br>2) Permissions → Location → Allow चुनें।<br>3) फ़ोन की Location (GPS) चालू रखें।<br>4) वापस आकर “मेरी मौजूदा लोकेशन इस्तेमाल करें” दबाएँ।",locHelpIos:"1) iPhone: Settings → Privacy &amp; Security → Location Services → ON।<br>2) नीचे Safari Websites (या अपना ब्राउज़र) → While Using the App।<br>3) Safari में aA दबाएँ → Website Settings → Location → Allow।<br>4) वापस आकर “मेरी मौजूदा लोकेशन इस्तेमाल करें” दबाएँ।",locHelpOther:"पते की पट्टी में 🔒 आइकन दबाएँ → Site settings → Location → Allow, फिर पेज रीलोड करें।",openChrome:"Chrome में खोलें",copyLink:"लिंक कॉपी करें",copied:"लिंक कॉपी हो गया। इसे Chrome या Safari में खोलें।",mapFallback:"Google Maps उपलब्ध नहीं है, इसलिए मुफ़्त मैप दिख रहा है।",mapFail:"मैप लोड नहीं हुआ। इंटरनेट जाँचकर दोबारा कोशिश करें।",searchArea:"अपना इलाका या लैंडमार्क खोजें",noResult:"कुछ नहीं मिला। दूसरा नाम आज़माएँ।",gpsInApp:"सुझाव: आपने लिंक किसी दूसरे ऐप के अंदर खोला है। लोकेशन के लिए इसे Chrome या Safari में खोलें।",gpsApprox:"अनुमानित – पिन को अपने दरवाज़े तक खिसकाएँ।",gpsInsecure:"लोकेशन सिर्फ़ सुरक्षित (https) पेज पर चलती है।",histNote:"डिलीवर हुए ऑर्डर 24 घंटे (रेटिंग और वापसी के लिए) यहाँ रहते हैं, फिर आपकी हिस्ट्री से हट जाते हैं।",helpOrder:"नमस्ते xkheti, मुझे अपने ऑर्डर #{id} में मदद चाहिए।",yourRating:"आपकी रेटिंग",rateOrder:"ऑर्डर कैसा रहा? हमारी सेवा को रेटिंग दें",fbPh:"और बताएँ (वैकल्पिक)",send:"भेजें",thanksFb:"आपकी राय के लिए धन्यवाद!",returnBtn:"↩ वापसी / समस्या बताएँ",rtitle:"वापसी या समस्या बताएँ",rwhy:"क्या दिक्कत हुई?",rItems:"कौन-सा सामान?",rNote:"जानकारी (वैकल्पिक)",rSubmit:"अनुरोध भेजें",rDone:"अनुरोध भेज दिया। हम जल्द संपर्क करेंगे।",rPolicy:"वापसी का अनुरोध डिलीवरी के 24 घंटे के अंदर कर सकते हैं। हम जाँच कर WhatsApp या फ़ोन पर संपर्क करेंगे।",rReasons:{not_fresh:"ताज़ा नहीं / ख़राब",wrong:"गलत सामान आया",missing:"सामान कम आया",short:"मात्रा ऑर्डर से कम",other:"अन्य"},rs:{requested:"वापसी का अनुरोध",approved:"वापसी मंज़ूर",rejected:"वापसी मंज़ूर नहीं",refunded:"पैसे वापस"},rateBar:"⭐ ऑर्डर #{id} को रेटिंग दें – यहाँ दबाएँ",chat:"WhatsApp पर चैट करें",gpsFinding:"आपकी लाइव लोकेशन ढूँढ रहे हैं… पेज खुला रखें",gpsAcc:"सटीकता लगभग {m} मीटर",gpsDenied:"लोकेशन बंद है। ब्राउज़र या फ़ोन की सेटिंग में इस साइट को Location की अनुमति दें, फिर “मेरी लोकेशन” दबाएँ।",gpsTimeout:"सही लोकेशन नहीं मिली। खिड़की के पास या बाहर जाएँ, फ़ोन का GPS (High accuracy) चालू करें, “मेरी लोकेशन” दबाएँ, या नीचे अपना इलाका खोजें।",gpsNone:"इस ब्राउज़र में लोकेशन नहीं चलती। दूसरा ब्राउज़र आज़माएँ।",myLoc:"मेरी लोकेशन",locSet:"लोकेशन सेट",pinSet:"पिन लग गया। नीचे का पता जाँच लें।",free:"मुफ़्त डिलीवरी",minNote:"मुफ़्त डिलीवरी · न्यूनतम ऑर्डर ₹{n}",addMore:"ऑर्डर के लिए ₹{n} का सामान और जोड़ें",help:"मदद",helpMsg:"नमस्ते xkheti, मुझे अपने ऑर्डर में मदद चाहिए।",eta:"1 घंटे के अंदर डिलीवरी",area:"गोरखपुर, उत्तर प्रदेश",perk1:"हर ऑर्डर लाइव ट्रैक करें",perk2:"तेज़ चेकआउट, बार-बार लिखना नहीं",perk3:"पसंदीदा सामान एक टैप में दोबारा मँगाएँ",loginBtn:"लॉगिन",loginBtn2:"ऑर्डर के लिए लॉगिन / साइन अप",loginTitle:"xkheti में आपका स्वागत है",or:"या",hello:"नमस्ते",profileTab:"प्रोफ़ाइल",saved:"सेव हो गया ✓",save:"सेव करें",placed:"ऑर्डर की तारीख़",shipTo:"भेजा जाएगा",orderNo:"ऑर्डर",reorder:"दोबारा मँगाएँ",details:"ऑर्डर की जानकारी",noMy:"आपने अभी तक कोई ऑर्डर नहीं किया। खरीदारी शुरू करें!",delTo:"डिलीवरी का पता",payCod:"डिलीवरी पर भुगतान (नकद या UPI)",backLbl:"← वापस",completeProf:"ऑर्डर के लिए नाम और फ़ोन जोड़ें।",emailLbl:"ईमेल",myacct:"मेरा खाता",myOrders:"मेरे ऑर्डर",sbtn:"खोजें",pass:"पासवर्ड (कम से कम 6 अक्षर)",login:"लॉगिन",create:"खाता बनाएँ",usePin:"यही लोकेशन चुनें",mapHint:"पिन को अपने दरवाज़े तक खिसकाएँ।",mapTitle:"डिलीवरी लोकेशन",getting:"आपकी लोकेशन ढूँढ रहे हैं…",google:"Google से जारी रखें",emailph:"आपका ईमेल",sendLink:"लॉगिन लिंक ईमेल करें",linkSent:"अपना ईमेल देखें और लिंक दबाएँ।",logout:"लॉग आउट",tag:"किलो से लें या पैसे से। ताज़ी सब्ज़ी और फल, घर तक।",veg:"सब्ज़ियाँ",fruit:"फल",all:"सभी",search:"सब्ज़ी या फल खोजें…",byW:"वज़न से",byP:"पैसे से",custom:"अपना",amt:"रकम",pick:"मात्रा चुनें",add:"कार्ट में डालें",added:"डाल दिया ✓",oos:"स्टॉक खत्म",none:"कुछ नहीं मिला। दूसरा नाम आज़माएँ।",cart:"कार्ट",yourCart:"आपका कार्ट",empty:"कार्ट खाली है।",remove:"हटाएँ",total:"कुल",close:"बंद करें",acct:"नाम और फ़ोन एक बार जोड़ें। फिर बार-बार नहीं लिखना पड़ेगा।",name:"नाम",phone:"10 अंकों का मोबाइल नंबर",signup:"सेव करके आगे बढ़ें",share:"डिलीवरी के लिए लाइव लोकेशन शेयर करें",addr:"लैंडमार्क या पता (वैकल्पिक)",place:"ऑर्डर करें",note:"वज़न में ±5% फ़र्क़ हो सकता है। बिल असली वज़न पर बनेगा। भुगतान डिलीवरी पर: नकद या UPI।",foot:"भाव रोज़ मंडी के हिसाब से बदलते हैं। सेवा: गोरखपुर, उत्तर प्रदेश। डिलीवरी के 24 घंटे के अंदर वापसी।",locing:"लोकेशन खोज रहे हैं…",locok:"लोकेशन मिल गई। यहीं डिलीवरी होगी।",far:"आप {d} किमी दूर हैं। हम {r} किमी तक डिलीवर करते हैं।",locno:"अनुमति नहीं मिली। नीचे पता लिखें।",signin:"एक बार लॉगिन करें या खाता बनाएँ। इस फ़ोन पर आप लॉगिन रहेंगे।",done:"ऑर्डर हो गया! 1 घंटे के अंदर डिलीवरी। पुष्टि के लिए हम कॉल करेंगे।",needLoc:"डिलीवरी के लिए अपनी लाइव लोकेशन शेयर करें।",needName:"नाम और सही 10 अंकों का नंबर लिखें।",admin:"एडमिन",prod:"प्रोडक्ट",orders:"ऑर्डर",stock:"स्टॉक में",photo:"फोटो अपलोड",noOrd:"अभी कोई ऑर्डर नहीं।",st:{new:"ऑर्डर मिला",packed:"पैक",out:"डिलीवरी पर निकला",done:"डिलीवर"},map:"मैप खोलें"}};
 // [id, English, Hindi, emoji, category, ₹ per kg]
 let P=[
 ["palak","Spinach","पालक","🥬","leaf",40],
@@ -369,10 +372,15 @@ $("#pfSave").onclick=async()=>{const ok=await saveProfile($("#pfn").value.trim()
 
 // ===== Live location (Rapido jaisa): pehle customer ka GPS, phir map par pin =====
 function km(a,b,c,d){const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))}
-let M=null,pick=null,picked=false,gt=0,watchId=null,userMoved=false,bestAcc=1e9,msr=[];
-const inApp=/FBAN|FBAV|Instagram|Snapchat|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent);
-const appHint=()=>inApp?" "+t("gpsInApp"):"";
+let M=null,pick=null,picked=false,gt=0,watchId=null,userMoved=false,bestAcc=1e9,msr=[],gBad=false;
+const UA=navigator.userAgent;
+const inApp=/FBAN|FBAV|Instagram|Snapchat|Line\/|WhatsApp|; wv\)/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA),isAndroid=/Android/i.test(UA);
 
+// --- address / area search (OpenStreetMap, free)
+async function nomGeocode(ll){const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${ll.lat}&lon=${ll.lng}&accept-language=${lang}`);const j=await r.json();return j.display_name||""}
+async function nomSearch(q){const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=in&viewbox=${SHOP.lng-0.5},${SHOP.lat+0.5},${SHOP.lng+0.5},${SHOP.lat-0.5}&accept-language=${lang}&q=${encodeURIComponent(q)}`);const j=await r.json();return j.map(x=>({label:x.display_name,lat:+x.lat,lng:+x.lon}))}
+
+// --- map 1: OpenStreetMap (free, key nahi chahiye)
 function loadLeaflet(){
   return new Promise((res,rej)=>{
     if(window.L&&L.map)return res();
@@ -390,18 +398,17 @@ async function makeLeaflet(start,onPick){
   let circ=null;
   mk.on("dragend",()=>{const p=mk.getLatLng();onPick({lat:p.lat,lng:p.lng})});
   map.on("click",e=>onPick({lat:e.latlng.lat,lng:e.latlng.lng}));
-  return{
+  return{kind:"osm",
     view(ll,z){z?map.setView(ll,z):map.panTo(ll)},pin(ll){mk.setLatLng(ll)},
     acc(ll,r){if(circ){map.removeLayer(circ);circ=null}if(r)circ=L.circle(ll,{radius:r,weight:1,fillOpacity:.12}).addTo(map)},
-    resize(){map.invalidateSize()},
-    async geocode(ll){const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${ll.lat}&lon=${ll.lng}&accept-language=${lang}`);const j=await r.json();return j.display_name||""},
-    async search(q){const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=in&viewbox=${SHOP.lng-0.5},${SHOP.lat+0.5},${SHOP.lng+0.5},${SHOP.lat-0.5}&accept-language=${lang}&q=${encodeURIComponent(q)}`);const j=await r.json();return j.map(x=>({label:x.display_name,lat:+x.lat,lng:+x.lon}))}
-  };
+    resize(){map.invalidateSize()},geocode:nomGeocode,search:nomSearch};
 }
+// --- map 2: Google Maps (optional; key galat ya billing band ho to apne aap map 1 par laut aata hai)
 function loadGoogle(){
   return new Promise((res,rej)=>{
+    window.gm_authFailure=()=>{googleBad();rej(new Error("Google Maps key problem"))};
     if(window.google&&google.maps)return res();
-    window.__gmReady=res;window.gm_authFailure=()=>rej(new Error("Google Maps key problem"));
+    window.__gmReady=res;
     const sc=document.createElement("script");
     sc.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_KEY)}&callback=__gmReady&language=${lang}&region=IN`;
     sc.onerror=()=>rej(new Error("Google Maps failed to load"));document.head.appendChild(sc);
@@ -414,16 +421,30 @@ async function makeGoogle(start,onPick){
   const mk=new Marker({position:start,map:gmap,draggable:true}),geo=new Geocoder();let circ=null;
   mk.addListener("dragend",()=>{const p=mk.getPosition();onPick({lat:p.lat(),lng:p.lng()})});
   gmap.addListener("click",e=>onPick({lat:e.latLng.lat(),lng:e.latLng.lng()}));
-  return{
+  return{kind:"google",
     view(ll,z){gmap.setCenter(ll);if(z)gmap.setZoom(z)},pin(ll){mk.setPosition(ll)},
     acc(ll,r){if(circ){circ.setMap(null);circ=null}if(r)circ=new google.maps.Circle({map:gmap,center:ll,radius:r,strokeWeight:1,fillOpacity:.12})},
     resize(){google.maps.event.trigger(gmap,"resize")},
-    async geocode(ll){const r=await geo.geocode({location:ll,language:lang});return r.results&&r.results[0]?r.results[0].formatted_address:""},
-    async search(q){const r=await geo.geocode({address:q,region:"IN",language:lang,bounds:{north:SHOP.lat+0.5,south:SHOP.lat-0.5,east:SHOP.lng+0.5,west:SHOP.lng-0.5}});return(r.results||[]).slice(0,6).map(x=>({label:x.formatted_address,lat:x.geometry.location.lat(),lng:x.geometry.location.lng()}))}
+    async geocode(ll){try{const r=await geo.geocode({location:ll,language:lang});if(r.results&&r.results[0])return r.results[0].formatted_address}catch(e){}return nomGeocode(ll)},
+    async search(q){try{const r=await geo.geocode({address:q,region:"IN",language:lang,bounds:{north:SHOP.lat+0.5,south:SHOP.lat-0.5,east:SHOP.lng+0.5,west:SHOP.lng-0.5}});const a=(r.results||[]).slice(0,6).map(x=>({label:x.formatted_address,lat:x.geometry.location.lat(),lng:x.geometry.location.lng()}));if(a.length)return a}catch(e){}return nomSearch(q)}
   };
 }
+function newMapDiv(){const old=$("#map"),n=document.createElement("div");n.id="map";n.style.cssText="height:min(320px,42vh);border-radius:12px;margin-top:8px";old.replaceWith(n)}
+function googleBad(){gBad=true;if(M&&M.kind==="google")switchToOsm()}
+async function switchToOsm(){
+  const keep=pick?{...pick}:null;M=null;newMapDiv();
+  try{M=await makeLeaflet(keep||{lat:SHOP.lat,lng:SHOP.lng},onPick)}catch(e){$("#mstat").textContent=t("mapFail");return}
+  if(keep){M.pin(keep);M.view(keep,17)}
+  $("#mstat").textContent=t("mapFallback");setTimeout(()=>M&&M.resize(),200);
+}
 async function makeMap(start){
-  if(GOOGLE_MAPS_KEY){try{return await makeGoogle(start,onPick)}catch(e){console.warn(e);$("#map").innerHTML=""}}
+  if(GOOGLE_MAPS_KEY&&!gBad){
+    try{
+      const g=await makeGoogle(start,onPick);
+      if(!gBad){[2500,6000].forEach(ms=>setTimeout(()=>{if(document.querySelector("#map .gm-err-container"))googleBad()},ms));return g}
+    }catch(e){console.warn(e);gBad=true}
+    newMapDiv();
+  }
   return await makeLeaflet(start,onPick);
 }
 async function showAddr(ll){
@@ -432,22 +453,37 @@ async function showAddr(ll){
   if(id===gt)el.textContent=a;
 }
 function placePin(ll,zoom,acc){picked=true;pick={lat:ll.lat,lng:ll.lng};M.pin(ll);M.acc(ll,acc||0);M.view(ll,zoom);showAddr(ll)}
-function onPick(ll){userMoved=true;stopWatch();$("#mstat").textContent=t("pinSet");placePin(ll,0,0)}
+function onPick(ll){userMoved=true;stopWatch();$("#mstat").textContent=t("pinSet");showHelp(false);placePin(ll,0,0)}
 function stopWatch(){if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null}
+
+// --- "location kaise chalu karein" ki madad
+function showHelp(on){
+  const el=$("#mhelp");
+  if(!on){el.hidden=true;el.innerHTML="";return}
+  let h=`<strong>${t("helpTitle")}</strong><br>${isIOS?t("locHelpIos"):isAndroid?t("locHelpAndroid"):t("locHelpOther")}`;
+  if(inApp)h+=`<div style="margin-top:8px">${t("gpsInApp")}<br>${isAndroid?`<a class="tab" style="text-decoration:none;display:inline-block;margin:4px 6px 0 0" href="intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end">${t("openChrome")}</a>`:""}<button class="tab" id="mcopy" style="margin-top:4px">${t("copyLink")}</button></div>`;
+  el.innerHTML=h;el.hidden=false;
+}
+$("#mhelp").addEventListener("click",async e=>{if(e.target.id==="mcopy"){try{await navigator.clipboard.writeText(location.href);alert(t("copied"))}catch(x){}}});
+
 function startGps(){
   const st=$("#mstat");
-  if(!navigator.geolocation){st.textContent=t("gpsNone")+appHint();return}
+  if(!navigator.geolocation){st.textContent=t("gpsNone");showHelp(inApp);return}
   if(window.isSecureContext===false){st.textContent=t("gpsInsecure");return}
-  stopWatch();userMoved=false;bestAcc=1e9;st.textContent=t("gpsFinding");
+  stopWatch();userMoved=false;bestAcc=1e9;st.textContent=t("gpsFinding");showHelp(false);
   let got=false;
-  if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="denied"&&!got)st.textContent=t("gpsDenied")+appHint()}).catch(()=>{});
+  const denied=()=>{st.textContent=t("gpsDenied");showHelp(true)};
+  if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"geolocation"}).then(p=>{
+    if(p.state==="denied"&&!got)denied();
+    p.onchange=()=>{if(p.state==="granted"&&$("#mdlg").open&&!got)startGps()};   // setting badalte hi dobara try
+  }).catch(()=>{});
   const ok=p=>{
-    got=true;if(userMoved)return;
+    got=true;showHelp(false);if(userMoved)return;
     const ll={lat:p.coords.latitude,lng:p.coords.longitude},acc=Math.round(p.coords.accuracy||0);
     if(acc<=bestAcc){bestAcc=acc;placePin(ll,acc>1000?14:17,acc);st.textContent=t("gpsAcc").replace("{m}",acc)+(acc>100?" · "+t("gpsApprox"):"")}
     if(acc&&acc<=25)stopWatch();
   };
-  const bad=e=>{if(got)return;st.textContent=(e.code===1?t("gpsDenied"):t("gpsTimeout"))+appHint()};
+  const bad=e=>{if(got)return;if(e.code===1)denied();else{st.textContent=t("gpsTimeout");showHelp(inApp)}};
   navigator.geolocation.getCurrentPosition(ok,e=>{if(e.code===1)bad(e)},{enableHighAccuracy:false,timeout:8000,maximumAge:120000});   // jaldi ka andaaza
   watchId=navigator.geolocation.watchPosition(ok,bad,{enableHighAccuracy:true,timeout:25000,maximumAge:0});                            // phir GPS se sahi
   setTimeout(stopWatch,40000);
@@ -456,11 +492,11 @@ async function openMap(){
   $("#mdlg").showModal();
   const start=userLoc?{lat:userLoc.lat,lng:userLoc.lng}:{lat:SHOP.lat,lng:SHOP.lng};
   picked=!!userLoc;pick=userLoc?{...userLoc}:null;
-  $("#mstat").textContent=t("gpsFinding");$("#maddr").textContent="";$("#msres").innerHTML="";
+  $("#mstat").textContent=t("gpsFinding");$("#maddr").textContent="";$("#msres").innerHTML="";showHelp(false);
   if(!M){try{M=await makeMap(start)}catch(e){M=null}}
   if(!M){$("#mstat").textContent=t("mapFail");return}
   M.pin(start);M.acc(start,0);M.view(start,userLoc?17:13);
-  setTimeout(()=>{M.resize();M.view(start,userLoc?17:13)},200);
+  setTimeout(()=>{if(M){M.resize();M.view(start,userLoc?17:13)}},200);
   startGps();
 }
 async function areaSearch(){
@@ -473,10 +509,10 @@ $("#msgo").onclick=areaSearch;
 $("#msearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();areaSearch()}});
 $("#msres").addEventListener("click",e=>{
   const b=e.target.closest("[data-sr]");if(!b||!M)return;const r=msr[+b.dataset.sr];if(!r)return;
-  userMoved=true;stopWatch();$("#mstat").textContent=t("pinSet");$("#msres").innerHTML="";placePin({lat:r.lat,lng:r.lng},17,0);
+  userMoved=true;stopWatch();$("#mstat").textContent=t("pinSet");showHelp(false);$("#msres").innerHTML="";placePin({lat:r.lat,lng:r.lng},17,0);
 });
 $("#shareLoc").onclick=openMap;
-$("#mgps").onclick=()=>{if(M)startGps()};
+$("#mgps").onclick=()=>{if(M)startGps();else openMap()};
 $("#mclose").onclick=()=>$("#mdlg").close();
 $("#mdlg").addEventListener("close",stopWatch);
 $("#mok").onclick=()=>{
