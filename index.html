@@ -290,12 +290,21 @@ function applyLang(){
   document.querySelectorAll(".lang").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lang));
   render();renderCart();if(typeof updateAcct==="function"){updateAcct();updRate();if(!$("#acct").hidden)renderAcct(false)}
 }
+// Search: poore catalog me dhundho (category tab ignore), Hindi/English/Roman-Hindi, extra space theek
+const ALIAS={aloo:"aalu",alu:"aalu",piyaz:"pyaz",pyaaz:"pyaz",piyaaz:"pyaz",pyaj:"pyaz",mirchi:"mirch",mirchee:"mirch",santara:"santra",angur:"angoor",anaar:"anar",gobi:"gobhi",ladyfinger:"bhindi",ladyfingers:"bhindi",bhindee:"bhindi",tamater:"tamatar",tomatar:"tamatar",lahasun:"lahsun",lehsun:"lahsun",adarak:"adrak",cabbage:"bandgobhi",kaddoo:"kaddu",loki:"lauki",lauki:"lauki",nimboo:"nimbu",kele:"kela",sev:"seb",papaya:"papita"};
+const STOP=new Set(["hari","hara","kacha","kachcha","kachchi","taza","tazi","fresh","green","raw","ka","ki","ke"]);
+const norm=x=>String(x||"").toLowerCase().trim().replace(/\s+/g," ");
+function matchP(p,q){
+  const hay=norm(p.en+" "+p.hi+" "+String(p.id).replace(/-[a-z0-9]{6,}$/,""));
+  let ws=q.split(" ");const core=ws.filter(w=>!STOP.has(w));if(core.length)ws=core;   // "hari mirch" -> "mirch"
+  return ws.every(w=>hay.includes(ALIAS[w]||w));
+}
 function render(){
-  const q=$("#q").value.toLowerCase();
+  const q=norm($("#q").value);
   $("#kinds").innerHTML=[["v",t("veg")],["f",t("fruit")]].map(k=>`<button class="tab" aria-pressed="${k[0]===kind}" data-k="${k[0]}">${k[1]}</button>`).join("");
   const cats=[...new Set(P.filter(p=>p.kind===kind).map(p=>p.cat))];
   $("#tabs").innerHTML=cats.length>1?["all",...cats].map(c=>`<button class="tab" aria-pressed="${c===cat}" data-c="${c}">${c==="all"?t("all"):CT[lang][c]}</button>`).join(""):"";
-  $("#grid").innerHTML=P.filter(p=>(q||p.kind===kind)&&(cat==="all"||p.cat===cat)&&(p.en+p.hi).toLowerCase().includes(q)).map(card).join("")||`<p>${t("none")}</p>`;
+  $("#grid").innerHTML=P.filter(p=>q?matchP(p,q):(p.kind===kind&&(cat==="all"||p.cat===cat))).map(card).join("")||`<p>${t("none")}</p>`;
 }
 function card(p){
   const s=sel(p.id),c=calc(p),w=s.mode==="w",o=over[p.id]||{},oos=o.stock===false;
